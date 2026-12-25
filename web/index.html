@@ -221,6 +221,8 @@
     if (!email || password.length < 8) return note($("authMsg"), "Enter your email and a password of 8 or more characters.");
     const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin } });
     if (error) return note($("authMsg"), error.message);
+    if (data.user && data.user.identities && data.user.identities.length === 0)
+      return note($("authMsg"), "You already have an account with this email (it works for CashCow and SiftFlow too). Tap Sign in, or Forgot password.");
     if (!data.session) note($("authMsg"), "Check your email and tap the link to finish creating your account.", true);
   };
   $("forgot").onclick = async () => {
