@@ -289,8 +289,9 @@
   $("forgot").onclick = async () => {
     const email = $("email").value.trim();
     if (!email) return note($("authMsg"), "Type your email first.");
-    await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
-    note($("authMsg"), "If that email has an account, a reset link is on its way.", true);
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
+    if (error) return note($("authMsg"), error.message);
+    note($("authMsg"), "If that email has an account, a reset link is on its way. Use the newest email: older links stop working.", true);
   };
   $("signout").onclick = () => sb.auth.signOut();
 
