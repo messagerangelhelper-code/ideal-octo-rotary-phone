@@ -92,6 +92,7 @@
 
   <!-- Signed in -->
   <section id="app" class="hidden">
+    <div id="access" class="hint" style="margin:-4px 0 10px;font-weight:600"></div>
     <div class="tabs">
       <button data-tab="setup" class="on">⚙️ Setup</button>
       <button data-tab="leads">📋 Leads <span id="newCount"></span></button>
@@ -240,6 +241,7 @@
     try {
       const d = await api("/business");
       biz = d.business; voiceUrl = d.voice_url;
+      $("access").textContent = d.access === "allaccess" ? "✓ Included with your CashCow All Access" : d.access === "paid" ? "✓ AnswerPro member" : "Free trial · included with CashCow All Access";
       fill(biz, d.email);
       loadLeads();
     } catch (e) { note($("saveMsg"), e.message); }
