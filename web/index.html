@@ -295,7 +295,9 @@
     try {
       const d = await api("/business");
       biz = d.business; voiceUrl = d.voice_url;
-      $("access").textContent = d.access === "allaccess" ? "✓ Included with your CashCow All Access" : d.access === "paid" ? "✓ AnswerPro member" : "Free trial · included with CashCow All Access";
+      const m = d.minutes || { used: 0, included: 0 };
+      $("access").innerHTML = `${d.access === "trial" ? "Free trial" : "✓ " + esc(d.plan_label)} · ${m.used} of ${m.included} call minutes used this month`
+        + (d.access === "business" ? "" : ` · <a href="https://cashcowai.online/cart.html?plan=${d.access === "trial" ? "rent" : "biz_pro"}" target="_blank" rel="noopener">${d.access === "trial" ? "Get All Access" : "More minutes with Business"}</a>`);
       fill(biz, d.email);
       loadLeads();
     } catch (e) { note($("saveMsg"), e.message); }
