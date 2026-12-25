@@ -73,6 +73,7 @@
     <div class="feat">
       <div>✅ Tick your profession: plumber, salon, law office, dentist and 35+ more</div>
       <div>📞 Answers calls and 💬 website chat, day and night</div>
+      <div>📅 Books appointments into your calendar, on calls, chat and your booking page</div>
       <div>🚨 Calls your cell right away when it's urgent</div>
       <div>🌎 Speaks English, Spanish, French, Portuguese, Chinese and Korean</div>
       <div>📧 Every lead emailed to you and saved in your dashboard</div>
@@ -96,6 +97,7 @@
     <div class="tabs">
       <button data-tab="setup" class="on">⚙️ Setup</button>
       <button data-tab="leads">📋 Leads <span id="newCount"></span></button>
+      <button data-tab="calendar">📅 Calendar</button>
       <button data-tab="install">🚀 Go live</button>
     </div>
 
@@ -137,6 +139,30 @@
         <label for="f-color">Chat bubble color</label><input id="f-color" type="color" value="#2563eb" style="width:70px;height:40px;border:0;background:none">
       </div>
       <div class="save"><div id="saveMsg" class="msg"></div><button id="save">Save</button></div>
+      <div class="card" id="bookingCard">
+        <h2>📅 Booking</h2>
+        <label class="toggle"><input id="b-on" type="checkbox"><span>Let AnswerPro book appointments on chat, phone and my booking page</span></label>
+        <div id="b-more">
+          <label for="b-min">Appointment length</label>
+          <select id="b-min" style="padding:10px;border-radius:10px;border:1px solid #cbd5e1;font:inherit">
+            <option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option>
+            <option value="60" selected>1 hour</option><option value="90">1½ hours</option><option value="120">2 hours</option><option value="180">3 hours</option>
+          </select>
+          <label>Open hours</label>
+          <div id="b-days"></div>
+          <label for="b-ahead">How far ahead people can book</label>
+          <select id="b-ahead" style="padding:10px;border-radius:10px;border:1px solid #cbd5e1;font:inherit">
+            <option value="7">1 week</option><option value="14" selected>2 weeks</option><option value="30">1 month</option><option value="60">2 months</option>
+          </select>
+          <label for="b-tz">Time zone</label>
+          <select id="b-tz" style="padding:10px;border-radius:10px;border:1px solid #cbd5e1;font:inherit">
+            <option value="America/New_York">Eastern</option><option value="America/Chicago" selected>Central</option><option value="America/Denver">Mountain</option>
+            <option value="America/Phoenix">Arizona</option><option value="America/Los_Angeles">Pacific</option><option value="America/Anchorage">Alaska</option><option value="Pacific/Honolulu">Hawaii</option>
+          </select>
+        </div>
+        <div id="bookMsg" class="msg"></div>
+        <button id="saveBooking" style="margin-top:12px;width:100%">Save booking</button>
+      </div>
     </div>
 
     <div id="tab-leads" class="hidden">
@@ -144,6 +170,28 @@
         <h2 style="margin:0">Your leads</h2><button id="refresh" class="ghost small">↻ Refresh</button>
       </div>
       <div id="leads"></div>
+    </div>
+
+    <div id="tab-calendar" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 style="margin:0">Appointments</h2><button id="calRefresh" class="ghost small">↻ Refresh</button>
+      </div>
+      <div id="calList"></div>
+      <div class="card">
+        <h2>Add an appointment</h2>
+        <label for="a-when">Day and time</label><input id="a-when" type="datetime-local">
+        <label for="a-name">Customer name</label><input id="a-name" type="text" maxlength="80">
+        <label for="a-phone">Phone</label><input id="a-phone" type="tel" maxlength="30">
+        <label for="a-service">What for</label><input id="a-service" type="text" maxlength="200">
+        <div id="addMsg" class="msg"></div>
+        <button id="addAppt" style="margin-top:10px;width:100%">Add</button>
+      </div>
+      <div class="card">
+        <h2>📲 See appointments in your phone's calendar</h2>
+        <p>On iPhone: tap the button, then <b>Subscribe</b>. In Outlook or other apps, copy the link and choose "Add calendar from internet".</p>
+        <a id="calSub"><button class="small">Add to my phone calendar</button></a>
+        <pre id="calUrl"></pre><button class="ghost small" data-copy="calUrl">Copy link</button>
+      </div>
     </div>
 
     <div id="tab-install" class="hidden">
@@ -156,6 +204,12 @@
           <p class="hint" style="margin-top:10px">Share this link anywhere (Facebook, Google Business, texts):</p>
           <pre id="chatLink"></pre>
           <button class="ghost small" data-copy="chatLink">Copy link</button>
+        </div>
+        <div class="card" id="bookLinkCard">
+          <h2>📅 Your booking page</h2>
+          <p>Customers pick an open time themselves. Share it anywhere:</p>
+          <pre id="bookLink"></pre>
+          <button class="ghost small" data-copy="bookLink">Copy link</button>
         </div>
         <div class="card">
           <h2>🌐 Add the chat bubble to your website</h2>
@@ -266,6 +320,7 @@
     $("f-transfer").checked = !!b.transfer_urgent;
     $("f-color").value = b.color || "#2563eb";
     $("f-number").value = b.phone_number || "";
+    fillBooking(b);
     const langs = new Set(b.languages || ["en"]);
     document.querySelectorAll("#langs input").forEach(i => i.checked = langs.has(i.value));
     const picked = new Set(b.professions || []);
@@ -293,6 +348,81 @@
   $("save").onclick = () => save($("saveMsg"), $("save"));
   $("saveNumber").onclick = () => save($("numMsg"), $("saveNumber"));
 
+  // ---- booking
+  const DAYS = [["mon","Mon"],["tue","Tue"],["wed","Wed"],["thu","Thu"],["fri","Fri"],["sat","Sat"],["sun","Sun"]];
+  $("b-days").innerHTML = DAYS.map(([k, n]) => `<div style="display:flex;gap:8px;align-items:center;margin:6px 0">
+      <label class="chk" style="width:90px;padding:7px 8px"><input type="checkbox" id="d-${k}">${n}</label>
+      <input type="time" id="s-${k}" value="09:00" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px"> to
+      <input type="time" id="e-${k}" value="17:00" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px"></div>`).join("");
+  function fillBooking(b) {
+    b = b || {};
+    $("b-on").checked = !!b.booking_on;
+    $("b-min").value = String(b.appt_minutes || 60);
+    $("b-ahead").value = String(b.book_days_ahead || 14);
+    $("b-tz").value = b.timezone || "America/Chicago";
+    const hours = b.availability || { mon: ["09:00","17:00"], tue: ["09:00","17:00"], wed: ["09:00","17:00"], thu: ["09:00","17:00"], fri: ["09:00","17:00"] };
+    for (const [k] of DAYS) {
+      $("d-" + k).checked = !!hours[k];
+      if (hours[k]) { $("s-" + k).value = hours[k][0]; $("e-" + k).value = hours[k][1]; }
+    }
+    show($("b-more"), $("b-on").checked);
+  }
+  $("b-on").onchange = () => show($("b-more"), $("b-on").checked);
+  $("saveBooking").onclick = async () => {
+    if (!biz) return note($("bookMsg"), "Save your setup above first.");
+    const availability = {};
+    for (const [k] of DAYS) if ($("d-" + k).checked) availability[k] = [$("s-" + k).value, $("e-" + k).value];
+    if ($("b-on").checked && !Object.keys(availability).length) return note($("bookMsg"), "Tick at least one open day.");
+    $("saveBooking").disabled = true;
+    try {
+      biz = (await api("/booking", { method: "POST", body: JSON.stringify({ booking_on: $("b-on").checked, appt_minutes: Number($("b-min").value),
+        availability, timezone: $("b-tz").value, book_days_ahead: Number($("b-ahead").value) }) })).business;
+      fillBooking(biz); paintInstall(); note($("bookMsg"), "Saved ✓", true);
+    } catch (e) { note($("bookMsg"), e.message); }
+    $("saveBooking").disabled = false;
+  };
+
+  // ---- calendar
+  async function loadCalendar() {
+    if (!biz) { $("calList").innerHTML = `<div class="card"><p>Save your setup first.</p></div>`; return; }
+    let d;
+    try { d = await api("/appointments"); } catch (e) { $("calList").innerHTML = `<p>${esc(e.message)}</p>`; return; }
+    $("calUrl").textContent = d.calendar_url; $("calSub").href = d.calendar_url.replace(/^https:/, "webcal:");
+    const tz = d.timezone || undefined;
+    const list = d.appointments || [];
+    if (!list.length) { $("calList").innerHTML = `<div class="card"><p>No upcoming appointments.${biz.booking_on ? "" : " Turn on Booking in Setup so AnswerPro can book for you."}</p></div>`; return; }
+    let last = "", html = "";
+    for (const a of list) {
+      const start = new Date(a.starts_at);
+      const day = start.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", timeZone: tz });
+      if (day !== last) { html += `<h3>${esc(day)}</h3>`; last = day; }
+      const time = start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZone: tz });
+      const src = { chat: "💬 Chat", phone: "📞 Call", page: "📅 Booking page", owner: "✍️ You" }[a.source] || "";
+      html += `<div class="lead"><div class="top"><div>
+        <div style="font-weight:700">${esc(time)} · ${esc(a.customer_name || "Customer")}</div>
+        <div>${a.customer_phone ? `<a href="tel:${esc(a.customer_phone)}">${esc(a.customer_phone)}</a>` : ""} ${a.customer_email ? `· ${esc(a.customer_email)}` : ""}</div>
+        <div>${esc(a.service || "")}</div><span class="tag">${src}</span></div>
+        <button class="small ghost" data-cancel="${a.id}">Cancel</button></div></div>`;
+    }
+    $("calList").innerHTML = html;
+    document.querySelectorAll("[data-cancel]").forEach(b => b.onclick = async () => {
+      if (!confirm("Cancel this appointment? (Let the customer know.)")) return;
+      b.disabled = true; await api(`/appointments/${b.dataset.cancel}/cancel`, { method: "POST" }).catch(() => {}); loadCalendar();
+    });
+  }
+  $("calRefresh").onclick = loadCalendar;
+  $("addAppt").onclick = async () => {
+    if (!$("a-when").value || !$("a-name").value.trim()) return note($("addMsg"), "Add the day, time and customer name.");
+    $("addAppt").disabled = true;
+    try {
+      await api("/appointments", { method: "POST", body: JSON.stringify({ start: $("a-when").value.slice(0, 16), name: $("a-name").value,
+        phone: $("a-phone").value, service: $("a-service").value }) });
+      ["a-when", "a-name", "a-phone", "a-service"].forEach(id => $(id).value = "");
+      note($("addMsg"), "Added ✓", true); loadCalendar();
+    } catch (e) { note($("addMsg"), e.message); }
+    $("addAppt").disabled = false;
+  };
+
   // ---- go live
   function paintInstall() {
     show($("needSave"), !biz); show($("installBody"), !!biz);
@@ -301,6 +431,8 @@
     $("chatLink").textContent = link; $("testLink").href = link;
     $("snippet").textContent = `<script src="${location.origin}/widget.js" data-business="${biz.id}" data-color="${biz.color || "#2563eb"}" async><\/script>`;
     $("voiceUrl").textContent = voiceUrl;
+    show($("bookLinkCard"), !!biz.booking_on);
+    $("bookLink").textContent = `${location.origin}/book.html?b=${biz.id}`;
   }
   document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
     try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = "Copied ✓"; setTimeout(() => b.textContent = "Copy", 1500); } catch {}
@@ -336,8 +468,9 @@
   // ---- tabs
   document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
     document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-    for (const t of ["setup", "leads", "install"]) show($("tab-" + t), t === b.dataset.tab);
+    for (const t of ["setup", "leads", "calendar", "install"]) show($("tab-" + t), t === b.dataset.tab);
     if (b.dataset.tab === "leads") loadLeads();
+    if (b.dataset.tab === "calendar") loadCalendar();
   });
 </script>
 </body>
