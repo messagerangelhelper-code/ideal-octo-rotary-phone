@@ -74,6 +74,7 @@
       <div>✅ Tick your profession: plumber, salon, law office, dentist and 35+ more</div>
       <div>📞 Answers calls and 💬 website chat, day and night</div>
       <div>🚨 Calls your cell right away when it's urgent</div>
+      <div>🌎 Speaks English, Spanish, French, Portuguese, Chinese and Korean</div>
       <div>📧 Every lead emailed to you and saved in your dashboard</div>
     </div>
     <div class="card">
@@ -102,6 +103,18 @@
         <h2>1. Your profession</h2>
         <p class="hint">Tick everything that fits. AnswerPro uses the right questions and safety rules for each one.</p>
         <div id="profs"></div>
+      </div>
+      <div class="card">
+        <h2>🌎 Languages</h2>
+        <p class="hint">Customers can chat and talk in any language you tick. On calls, AnswerPro offers "Para español, oprima 2" and so on.</p>
+        <div class="grid" id="langs">
+          <label class="chk"><input type="checkbox" value="en" checked>🇺🇸 English</label>
+          <label class="chk"><input type="checkbox" value="es">🇲🇽 Español (Spanish)</label>
+          <label class="chk"><input type="checkbox" value="fr">🇫🇷 Français (French)</label>
+          <label class="chk"><input type="checkbox" value="pt">🇧🇷 Português (Portuguese)</label>
+          <label class="chk"><input type="checkbox" value="zh">🇨🇳 中文 (Chinese)</label>
+          <label class="chk"><input type="checkbox" value="ko">🇰🇷 한국어 (Korean)</label>
+        </div>
       </div>
       <div class="card">
         <h2>2. Your business</h2>
@@ -249,12 +262,15 @@
     $("f-transfer").checked = !!b.transfer_urgent;
     $("f-color").value = b.color || "#2563eb";
     $("f-number").value = b.phone_number || "";
+    const langs = new Set(b.languages || ["en"]);
+    document.querySelectorAll("#langs input").forEach(i => i.checked = langs.has(i.value));
     const picked = new Set(b.professions || []);
     document.querySelectorAll("#profs input").forEach(i => i.checked = picked.has(i.value));
     paintInstall();
   }
   function collect() {
     const body = { professions: [...document.querySelectorAll("#profs input:checked")].map(i => i.value),
+                   languages: [...document.querySelectorAll("#langs input:checked")].map(i => i.value),
                    call_on_urgent: $("f-call").checked, transfer_urgent: $("f-transfer").checked,
                    color: $("f-color").value, phone_number: $("f-number").value };
     for (const [k, id] of Object.entries(FIELDS)) body[k] = $(id).value;
@@ -264,6 +280,7 @@
     const body = collect();
     if (!body.professions.length) return note(msgEl, "Tick at least one profession.");
     if (!body.name.trim()) return note(msgEl, "Add your business name.");
+    if (!body.languages.length) return note(msgEl, "Tick at least one language.");
     btn.disabled = true;
     try { biz = (await api("/business", { method: "POST", body: JSON.stringify(body) })).business; fill(biz); note(msgEl, "Saved ✓", true); }
     catch (e) { note(msgEl, e.message); }
@@ -286,6 +303,7 @@
   });
 
   // ---- leads
+  const LANG_NAMES = { en: "English", es: "Spanish", fr: "French", pt: "Portuguese", zh: "Chinese", ko: "Korean" };
   async function loadLeads() {
     try { leads = (await api("/conversations")).conversations; } catch (e) { $("leads").innerHTML = `<p>${esc(e.message)}</p>`; return; }
     const fresh = leads.filter(l => l.status !== "done").length;
@@ -295,7 +313,7 @@
       <div class="lead ${l.urgent ? "urgent" : ""} ${l.status === "done" ? "done" : ""}">
         <div class="top">
           <div>
-            ${l.urgent ? '<span class="tag red">🚨 URGENT</span>' : ""}${l.status !== "done" ? '<span class="tag new">New</span>' : ""}<span class="tag">${l.channel === "phone" ? "📞 Call" : "💬 Chat"}</span>
+            ${l.urgent ? '<span class="tag red">🚨 URGENT</span>' : ""}${l.status !== "done" ? '<span class="tag new">New</span>' : ""}<span class="tag">${l.channel === "phone" ? "📞 Call" : "💬 Chat"}</span>${l.language && l.language !== "en" ? `<span class="tag">🌎 ${esc(LANG_NAMES[l.language] || l.language)}</span>` : ""}
             <div style="font-weight:700;margin-top:6px">${esc(l.caller_name || "Unknown name")}</div>
             <div>${l.caller_phone ? `<a href="tel:${esc(l.caller_phone)}">${esc(l.caller_phone)}</a>` : ""} ${l.caller_email ? `· <a href="mailto:${esc(l.caller_email)}">${esc(l.caller_email)}</a>` : ""}</div>
             <div style="margin-top:4px">${esc(l.need || "")}</div>
