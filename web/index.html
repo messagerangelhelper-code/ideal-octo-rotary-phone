@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AnswerPro · AI receptionist for your business</title>
+<meta name="description" content="AnswerPro answers your phone and website chat 24/7, asks the right questions for your trade, and sends you every lead.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📞</text></svg>">
+<style>
+  :root { --blue:#2563eb; --ink:#0f172a; --mute:#64748b; --line:#e2e8f0; --bg:#f8fafc; --red:#dc2626; --green:#16a34a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:linear-gradient(135deg,#1e3a8a,#2563eb 60%,#06b6d4); color:#fff; padding:18px 16px; }
+  header .row { max-width:820px; margin:auto; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .brand { font-weight:800; font-size:22px; letter-spacing:-.5px; }
+  .brand span { opacity:.85; font-weight:500; font-size:14px; display:block; letter-spacing:0; }
+  main { max-width:820px; margin:auto; padding:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
+  h2 { font-size:18px; margin:0 0 10px; }
+  h3 { font-size:15px; margin:14px 0 6px; color:var(--mute); text-transform:uppercase; letter-spacing:.5px; }
+  label { display:block; font-weight:600; font-size:14px; margin:12px 0 4px; }
+  .hint { color:var(--mute); font-size:13px; font-weight:400; }
+  input[type=text],input[type=email],input[type=tel],input[type=password],input[type=url],textarea { width:100%; padding:11px 12px; border:1px solid #cbd5e1; border-radius:10px; font:inherit; background:#fff; }
+  textarea { min-height:80px; resize:vertical; }
+  button { font:inherit; font-weight:700; border:0; border-radius:10px; padding:12px 16px; cursor:pointer; background:var(--blue); color:#fff; }
+  button.ghost { background:#fff; color:var(--blue); border:1px solid var(--blue); }
+  button.small { padding:7px 12px; font-size:14px; }
+  button:disabled { opacity:.6; }
+  .tabs { display:flex; gap:6px; margin-bottom:14px; overflow-x:auto; }
+  .tabs button { background:#fff; color:var(--ink); border:1px solid var(--line); white-space:nowrap; }
+  .tabs button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:6px; }
+  .chk { display:flex; gap:8px; align-items:center; border:1px solid var(--line); border-radius:10px; padding:9px 10px; font-weight:500; margin:0; font-size:14px; cursor:pointer; }
+  .chk:has(input:checked) { border-color:var(--blue); background:#eff6ff; }
+  .chk input { width:18px; height:18px; accent-color:var(--blue); }
+  .toggle { display:flex; gap:10px; align-items:flex-start; font-weight:500; }
+  .toggle input { width:20px; height:20px; margin-top:2px; accent-color:var(--blue); }
+  .save { position:sticky; bottom:0; background:linear-gradient(transparent,var(--bg) 30%); padding:14px 0 6px; }
+  .save button { width:100%; }
+  .msg { padding:10px 12px; border-radius:10px; margin:10px 0; font-size:14px; display:none; }
+  .msg.ok { display:block; background:#dcfce7; color:#14532d; }
+  .msg.err { display:block; background:#fee2e2; color:#7f1d1d; }
+  .lead { border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; background:#fff; }
+  .lead.urgent { border-color:var(--red); box-shadow:0 0 0 2px #fecaca; }
+  .lead.done { opacity:.6; }
+  .lead .top { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+  .tag { display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:99px; background:#e2e8f0; margin-right:4px; }
+  .tag.red { background:var(--red); color:#fff; } .tag.new { background:#dbeafe; color:#1e3a8a; }
+  .transcript { margin-top:10px; font-size:14px; display:none; border-top:1px dashed var(--line); padding-top:8px; }
+  .transcript p { margin:4px 0; } .transcript b { color:var(--mute); }
+  code, pre { background:#0f172a; color:#e2e8f0; border-radius:8px; font-size:13px; }
+  pre { padding:12px; overflow-x:auto; white-space:pre-wrap; word-break:break-all; }
+  ol li { margin-bottom:6px; }
+  .hero { text-align:center; padding:10px 0 4px; } .hero h1 { font-size:26px; margin:6px 0; letter-spacing:-.5px; }
+  .feat { display:grid; gap:8px; margin:14px 0; } .feat div { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:15px; }
+  .hidden { display:none !important; }
+  a { color:var(--blue); }
+</style>
+</head>
+<body>
+<header><div class="row">
+  <div class="brand">📞 AnswerPro<span>Your AI receptionist, 24/7</span></div>
+  <button id="signout" class="ghost small hidden" style="background:transparent;color:#fff;border-color:#fff">Sign out</button>
+</div></header>
+
+<main>
+  <!-- Signed out -->
+  <section id="auth" class="hidden">
+    <div class="hero">
+      <h1>Never miss another customer.</h1>
+      <p class="hint" style="font-size:16px">AnswerPro answers your phone and website chat, asks the right questions for your trade, and sends you every lead.</p>
+    </div>
+    <div class="feat">
+      <div>✅ Tick your profession: plumber, salon, law office, dentist and 35+ more</div>
+      <div>📞 Answers calls and 💬 website chat, day and night</div>
+      <div>🚨 Calls your cell right away when it's urgent</div>
+      <div>📧 Every lead emailed to you and saved in your dashboard</div>
+    </div>
+    <div class="card">
+      <h2 id="authTitle">Sign in</h2>
+      <label for="email">Email</label><input id="email" type="email" autocomplete="email">
+      <label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
+      <div id="authMsg" class="msg"></div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button id="signin">Sign in</button>
+        <button id="signup" class="ghost">Create account</button>
+        <button id="forgot" class="ghost small" style="border:0">Forgot password?</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Signed in -->
+  <section id="app" class="hidden">
+    <div class="tabs">
+      <button data-tab="setup" class="on">⚙️ Setup</button>
+      <button data-tab="leads">📋 Leads <span id="newCount"></span></button>
+      <button data-tab="install">🚀 Go live</button>
+    </div>
+
+    <div id="tab-setup">
+      <div class="card">
+        <h2>1. Your profession</h2>
+        <p class="hint">Tick everything that fits. AnswerPro uses the right questions and safety rules for each one.</p>
+        <div id="profs"></div>
+      </div>
+      <div class="card">
+        <h2>2. Your business</h2>
+        <label for="f-name">Business name</label><input id="f-name" type="text" maxlength="120" placeholder="Johnson Plumbing">
+        <label for="f-hours">Hours</label><input id="f-hours" type="text" maxlength="600" placeholder="Mon–Fri 8am–6pm, Sat 9am–1pm, emergencies 24/7">
+        <label for="f-services">Services <span class="hint">what you do</span></label><textarea id="f-services" maxlength="2000" placeholder="Leak repair, drain cleaning, water heaters, new installs"></textarea>
+        <label for="f-prices">Prices <span class="hint">optional; the AI never makes prices up</span></label><textarea id="f-prices" maxlength="2000" placeholder="Service call $89. Drain cleaning from $150. Free estimates on installs."></textarea>
+        <label for="f-area">Service area or address</label><input id="f-area" type="text" maxlength="400" placeholder="Dallas, Plano, Frisco and Garland">
+        <label for="f-booking">Online booking link <span class="hint">optional</span></label><input id="f-booking" type="url" maxlength="300" placeholder="https://calendly.com/yourname">
+        <label for="f-notes">Anything else the receptionist should know <span class="hint">FAQ, parking, payment, policies</span></label><textarea id="f-notes" maxlength="3000" placeholder="We take cash, cards and Zelle. Licensed and insured. Senior discount 10%."></textarea>
+        <label for="f-greeting">Phone greeting <span class="hint">optional</span></label><input id="f-greeting" type="text" maxlength="300" placeholder="Thanks for calling Johnson Plumbing! How can I help you today?">
+      </div>
+      <div class="card">
+        <h2>3. Where to send your leads</h2>
+        <label for="f-email">Your email</label><input id="f-email" type="email" maxlength="120">
+        <label for="f-cell">Your cell phone <span class="hint">for urgent alert calls</span></label><input id="f-cell" type="tel" maxlength="30" placeholder="(214) 555-1234">
+        <label class="toggle" style="margin-top:14px"><input id="f-call" type="checkbox" checked><span>Call my cell right away when a customer has an emergency</span></label>
+        <label class="toggle" style="margin-top:10px"><input id="f-transfer" type="checkbox"><span>On phone calls, connect urgent callers straight to my cell</span></label>
+        <label for="f-color">Chat bubble color</label><input id="f-color" type="color" value="#2563eb" style="width:70px;height:40px;border:0;background:none">
+      </div>
+      <div class="save"><div id="saveMsg" class="msg"></div><button id="save">Save</button></div>
+    </div>
+
+    <div id="tab-leads" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 style="margin:0">Your leads</h2><button id="refresh" class="ghost small">↻ Refresh</button>
+      </div>
+      <div id="leads"></div>
+    </div>
+
+    <div id="tab-install" class="hidden">
+      <div id="needSave" class="card hidden"><h2>Save your setup first</h2><p>Fill in Setup and tap Save, then come back here.</p></div>
+      <div id="installBody" class="hidden">
+        <div class="card">
+          <h2>💬 Test your receptionist</h2>
+          <p>Chat with it like a customer would.</p>
+          <a id="testLink" target="_blank" rel="noopener"><button>Open my chat page</button></a>
+          <p class="hint" style="margin-top:10px">Share this link anywhere (Facebook, Google Business, texts):</p>
+          <pre id="chatLink"></pre>
+          <button class="ghost small" data-copy="chatLink">Copy link</button>
+        </div>
+        <div class="card">
+          <h2>🌐 Add the chat bubble to your website</h2>
+          <p>Paste this just before <code>&lt;/body&gt;</code> on your site (or in your website builder's "custom code" box):</p>
+          <pre id="snippet"></pre>
+          <button class="ghost small" data-copy="snippet">Copy code</button>
+        </div>
+        <div class="card">
+          <h2>📞 Answer your phone</h2>
+          <ol>
+            <li>Get a phone number in Twilio: <a href="https://console.twilio.com/us1/develop/phone-numbers/manage/search" target="_blank" rel="noopener">Buy a number</a>.</li>
+            <li>Open the number, and under <b>A call comes in</b> choose <b>Webhook</b>, <b>HTTP POST</b>, and paste:<pre id="voiceUrl"></pre><button class="ghost small" data-copy="voiceUrl">Copy</button></li>
+            <li>Tap <b>Save configuration</b> in Twilio.</li>
+            <li>Type that number here and tap Save:
+              <input id="f-number" type="tel" maxlength="30" placeholder="(945) 555-0100" style="margin-top:6px">
+              <div id="numMsg" class="msg"></div>
+              <button id="saveNumber" class="small" style="margin-top:8px">Save number</button>
+            </li>
+            <li>Call it to test. To use your existing business line, set call forwarding on it to this number.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+  const API = "https://cashcow-reviews-api.onrender.com/api/ap";
+  const sb = createClient("https://wbugdujmydwmzemccbiy.supabase.co", "sb_publishable_4RYit1aVs5Egh3gJsx2bJA_m6Kje0ES");
+  const $ = (id) => document.getElementById(id);
+  let session = null, biz = null, voiceUrl = "", leads = [];
+
+  function show(el, on) { el.classList.toggle("hidden", !on); }
+  function note(el, text, ok) { el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); }
+  function clearNote(el) { el.className = "msg"; el.textContent = ""; }
+  function esc(s) { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; }
+
+  async function api(path, opts = {}) {
+    const r = await fetch(API + path, { ...opts, headers: { "Content-Type": "application/json", Authorization: "Bearer " + (session?.access_token || ""), ...(opts.headers || {}) } });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.detail || "Something went wrong. Try again.");
+    return data;
+  }
+
+  // ---- sign in
+  sb.auth.onAuthStateChange((event, s) => {
+    session = s;
+    if (event === "PASSWORD_RECOVERY") { recover(); return; }
+    render();
+  });
+  async function recover() {
+    const pw = prompt("Type your new password (8+ characters):");
+    if (pw && pw.length >= 8) { const { error } = await sb.auth.updateUser({ password: pw }); alert(error ? error.message : "Password changed."); }
+    render();
+  }
+  $("signin").onclick = async () => {
+    clearNote($("authMsg"));
+    const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
+    if (error) note($("authMsg"), error.message);
+  };
+  $("signup").onclick = async () => {
+    const email = $("email").value.trim(), password = $("password").value;
+    if (!email || password.length < 8) return note($("authMsg"), "Enter your email and a password of 8 or more characters.");
+    const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin } });
+    if (error) return note($("authMsg"), error.message);
+    if (!data.session) note($("authMsg"), "Check your email and tap the link to finish creating your account.", true);
+  };
+  $("forgot").onclick = async () => {
+    const email = $("email").value.trim();
+    if (!email) return note($("authMsg"), "Type your email first.");
+    await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
+    note($("authMsg"), "If that email has an account, a reset link is on its way.", true);
+  };
+  $("signout").onclick = () => sb.auth.signOut();
+
+  async function render() {
+    show($("auth"), !session); show($("app"), !!session); show($("signout"), !!session);
+    if (!session) return;
+    await loadProfessions();
+    try {
+      const d = await api("/business");
+      biz = d.business; voiceUrl = d.voice_url;
+      fill(biz, d.email);
+      loadLeads();
+    } catch (e) { note($("saveMsg"), e.message); }
+  }
+
+  // ---- setup
+  let profsLoaded = false;
+  async function loadProfessions() {
+    if (profsLoaded) return;
+    const r = await fetch(API + "/professions"); const d = await r.json();
+    $("profs").innerHTML = d.groups.map(g => `<h3>${esc(g.name)}</h3><div class="grid">` +
+      g.items.map(p => `<label class="chk"><input type="checkbox" value="${esc(p.key)}">${esc(p.label)}</label>`).join("") + "</div>").join("");
+    profsLoaded = true;
+  }
+  const FIELDS = { name: "f-name", hours: "f-hours", services: "f-services", prices: "f-prices", area: "f-area",
+                   booking_link: "f-booking", notes: "f-notes", greeting: "f-greeting", owner_email: "f-email", owner_phone: "f-cell" };
+  function fill(b, email) {
+    b = b || {};
+    for (const [k, id] of Object.entries(FIELDS)) $(id).value = b[k] || "";
+    if (!$("f-email").value) $("f-email").value = email || "";
+    $("f-call").checked = b.call_on_urgent ?? true;
+    $("f-transfer").checked = !!b.transfer_urgent;
+    $("f-color").value = b.color || "#2563eb";
+    $("f-number").value = b.phone_number || "";
+    const picked = new Set(b.professions || []);
+    document.querySelectorAll("#profs input").forEach(i => i.checked = picked.has(i.value));
+    paintInstall();
+  }
+  function collect() {
+    const body = { professions: [...document.querySelectorAll("#profs input:checked")].map(i => i.value),
+                   call_on_urgent: $("f-call").checked, transfer_urgent: $("f-transfer").checked,
+                   color: $("f-color").value, phone_number: $("f-number").value };
+    for (const [k, id] of Object.entries(FIELDS)) body[k] = $(id).value;
+    return body;
+  }
+  async function save(msgEl, btn) {
+    const body = collect();
+    if (!body.professions.length) return note(msgEl, "Tick at least one profession.");
+    if (!body.name.trim()) return note(msgEl, "Add your business name.");
+    btn.disabled = true;
+    try { biz = (await api("/business", { method: "POST", body: JSON.stringify(body) })).business; fill(biz); note(msgEl, "Saved ✓", true); }
+    catch (e) { note(msgEl, e.message); }
+    btn.disabled = false;
+  }
+  $("save").onclick = () => save($("saveMsg"), $("save"));
+  $("saveNumber").onclick = () => save($("numMsg"), $("saveNumber"));
+
+  // ---- go live
+  function paintInstall() {
+    show($("needSave"), !biz); show($("installBody"), !!biz);
+    if (!biz) return;
+    const link = `${location.origin}/chat.html?b=${biz.id}`;
+    $("chatLink").textContent = link; $("testLink").href = link;
+    $("snippet").textContent = `<script src="${location.origin}/widget.js" data-business="${biz.id}" data-color="${biz.color || "#2563eb"}" async><\/script>`;
+    $("voiceUrl").textContent = voiceUrl;
+  }
+  document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = "Copied ✓"; setTimeout(() => b.textContent = "Copy", 1500); } catch {}
+  });
+
+  // ---- leads
+  async function loadLeads() {
+    try { leads = (await api("/conversations")).conversations; } catch (e) { $("leads").innerHTML = `<p>${esc(e.message)}</p>`; return; }
+    const fresh = leads.filter(l => l.status !== "done").length;
+    $("newCount").textContent = fresh ? `(${fresh})` : "";
+    if (!leads.length) { $("leads").innerHTML = `<div class="card"><p>No leads yet. Open <b>Go live</b> and send a test chat.</p></div>`; return; }
+    $("leads").innerHTML = leads.map((l, i) => `
+      <div class="lead ${l.urgent ? "urgent" : ""} ${l.status === "done" ? "done" : ""}">
+        <div class="top">
+          <div>
+            ${l.urgent ? '<span class="tag red">🚨 URGENT</span>' : ""}${l.status !== "done" ? '<span class="tag new">New</span>' : ""}<span class="tag">${l.channel === "phone" ? "📞 Call" : "💬 Chat"}</span>
+            <div style="font-weight:700;margin-top:6px">${esc(l.caller_name || "Unknown name")}</div>
+            <div>${l.caller_phone ? `<a href="tel:${esc(l.caller_phone)}">${esc(l.caller_phone)}</a>` : ""} ${l.caller_email ? `· <a href="mailto:${esc(l.caller_email)}">${esc(l.caller_email)}</a>` : ""}</div>
+            <div style="margin-top:4px">${esc(l.need || "")}</div>
+            <div class="hint">${new Date(l.created_at).toLocaleString()}</div>
+          </div>
+          ${l.status !== "done" ? `<button class="small ghost" data-done="${l.id}">Done</button>` : ""}
+        </div>
+        <button class="small ghost" style="border:0;padding:6px 0;margin-top:6px" data-show="${i}">Show conversation</button>
+        <div class="transcript" id="t${i}">${(l.messages || []).map(m => `<p><b>${m.who === "customer" ? "Customer" : "AnswerPro"}:</b> ${esc(m.text)}</p>`).join("")}</div>
+      </div>`).join("");
+    document.querySelectorAll("[data-show]").forEach(b => b.onclick = () => { const t = $("t" + b.dataset.show); t.style.display = t.style.display === "block" ? "none" : "block"; });
+    document.querySelectorAll("[data-done]").forEach(b => b.onclick = async () => { b.disabled = true; await api(`/conversations/${b.dataset.done}/done`, { method: "POST" }).catch(() => {}); loadLeads(); });
+  }
+  $("refresh").onclick = loadLeads;
+
+  // ---- tabs
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+    for (const t of ["setup", "leads", "install"]) show($("tab-" + t), t === b.dataset.tab);
+    if (b.dataset.tab === "leads") loadLeads();
+  });
+</script>
+</body>
+</html>
