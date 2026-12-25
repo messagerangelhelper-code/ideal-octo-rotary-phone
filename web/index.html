@@ -60,7 +60,8 @@
 <body>
 <header><div class="row">
   <div class="brand">📞 AnswerPro<span>Your AI receptionist, 24/7</span></div>
-  <button id="signout" class="ghost small hidden" style="background:transparent;color:#fff;border-color:#fff">Sign out</button>
+  <div><button id="guideBtn" class="ghost small hidden" style="background:transparent;color:#fff;border-color:#fff">❓ Guide</button>
+  <button id="signout" class="ghost small hidden" style="background:transparent;color:#fff;border-color:#fff">Sign out</button></div>
 </div></header>
 
 <main>
@@ -94,6 +95,11 @@
   <!-- Signed in -->
   <section id="app" class="hidden">
     <div id="access" class="hint" style="margin:-4px 0 10px;font-weight:600"></div>
+    <div id="guide" class="card hidden" style="border-left:4px solid var(--blue)">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Getting started</h2><button class="ghost small" id="guideClose">Hide</button></div>
+      <p class="hint">Tick each step as you go. Tap a step to go there.</p>
+      <ol id="guideSteps" style="padding-left:20px;margin:6px 0"></ol>
+    </div>
     <div class="tabs">
       <button data-tab="setup" class="on">⚙️ Setup</button>
       <button data-tab="leads">📋 Leads <span id="newCount"></span></button>
@@ -289,7 +295,8 @@
   $("signout").onclick = () => sb.auth.signOut();
 
   async function render() {
-    show($("auth"), !session); show($("app"), !!session); show($("signout"), !!session);
+    show($("auth"), !session); show($("app"), !!session); show($("signout"), !!session); show($("guideBtn"), !!session);
+    if (session) paintGuide();
     if (!session) return;
     await loadProfessions();
     try {
@@ -466,6 +473,31 @@
     document.querySelectorAll("[data-done]").forEach(b => b.onclick = async () => { b.disabled = true; await api(`/conversations/${b.dataset.done}/done`, { method: "POST" }).catch(() => {}); loadLeads(); });
   }
   $("refresh").onclick = loadLeads;
+
+  // ---- guide
+  const STEPS = [
+    ["Tick your profession and fill in your business (hours, services, prices)", "setup"],
+    ["Tick the languages your customers speak", "setup"],
+    ["Turn on Booking and set your open hours", "setup"],
+    ["Open your chat page and chat like a customer would", "install"],
+    ["Add the chat bubble to your website, or share your chat link", "install"],
+    ["Get a phone number and connect it, then call it to test", "install"],
+    ["Check the Leads tab and your email for the test", "leads"],
+  ];
+  function paintGuide() {
+    const done = JSON.parse(localStorage.getItem("ap_guide_done") || "[]");
+    $("guideSteps").innerHTML = STEPS.map(([t, tab], i) => `<li style="margin:6px 0"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:500;margin:0">
+      <input type="checkbox" data-gstep="${i}" ${done.includes(i) ? "checked" : ""} style="width:20px;height:20px;margin-top:2px">
+      <a href="#" data-gtab="${tab}" style="${done.includes(i) ? "text-decoration:line-through;color:var(--mute)" : ""}">${esc(t)}</a></label></li>`).join("");
+    document.querySelectorAll("[data-gstep]").forEach(cb => cb.onchange = () => {
+      const d = new Set(JSON.parse(localStorage.getItem("ap_guide_done") || "[]")); cb.checked ? d.add(Number(cb.dataset.gstep)) : d.delete(Number(cb.dataset.gstep));
+      localStorage.setItem("ap_guide_done", JSON.stringify([...d])); paintGuide();
+    });
+    document.querySelectorAll("[data-gtab]").forEach(a => a.onclick = (e) => { e.preventDefault(); const t = document.querySelector(`.tabs button[data-tab="${a.dataset.gtab}"]`); if (t) t.click(); });
+    show($("guide"), localStorage.getItem("ap_guide_hidden") !== "1" && done.length < STEPS.length);
+  }
+  $("guideClose").onclick = () => { localStorage.setItem("ap_guide_hidden", "1"); show($("guide"), false); };
+  $("guideBtn").onclick = () => { localStorage.removeItem("ap_guide_hidden"); paintGuide(); show($("guide"), true); window.scrollTo(0, 0); };
 
   // ---- tabs
   document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
